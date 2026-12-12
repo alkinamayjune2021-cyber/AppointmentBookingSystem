@@ -7,6 +7,7 @@ import {
   TouchableOpacity,
   StyleSheet,
   ActivityIndicator,
+  Alert,
 } from 'react-native';
 import { supabase } from '../lib/supabase';
 
@@ -14,6 +15,7 @@ export default function LoginScreen({ navigation }) {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [loading, setLoading] = useState(false);
+  const [resendLoading, setResendLoading] = useState(false);
   const [errorMessage, setErrorMessage] = useState('');
 
   const handleLogin = async () => {
@@ -35,13 +37,48 @@ export default function LoginScreen({ navigation }) {
         setErrorMessage(error.message);
         return;
       }
-
     } catch (error) {
       setErrorMessage(
         error.message || 'Unable to connect. Please try again.'
       );
     } finally {
       setLoading(false);
+    }
+  };
+
+  const handleResendConfirmation = async () => {
+    if (!email.trim()) {
+      setErrorMessage('Please enter your email address first.');
+      return;
+    }
+
+    setResendLoading(true);
+
+    try {
+      const { error } = await supabase.auth.resend({
+        type: 'signup',
+        email: email.trim(),
+        options: {
+          emailRedirectTo: 'http://localhost:8081',
+        },
+      });
+
+      if (error) {
+        Alert.alert('Failed', error.message);
+        return;
+      }
+
+      Alert.alert(
+        'Email Sent',
+        'A new confirmation link has been sent. Please check your Gmail inbox and spam folder.'
+      );
+    } catch (error) {
+      Alert.alert(
+        'Error',
+        error.message || 'Unable to send confirmation email.'
+      );
+    } finally {
+      setResendLoading(false);
     }
   };
 
@@ -70,6 +107,22 @@ export default function LoginScreen({ navigation }) {
       {errorMessage ? (
         <Text style={styles.error}>{errorMessage}</Text>
       ) : null}
+
+      {errorMessage.toLowerCase().includes('email not confirmed') && (
+        <TouchableOpacity
+          style={styles.resendButton}
+          onPress={handleResendConfirmation}
+          disabled={resendLoading}
+        >
+          {resendLoading ? (
+            <ActivityIndicator color="#1E3A5F" />
+          ) : (
+            <Text style={styles.resendText}>
+              Resend Confirmation Email
+            </Text>
+          )}
+        </TouchableOpacity>
+      )}
 
       <TouchableOpacity
         style={styles.button}
@@ -131,6 +184,15 @@ const styles = StyleSheet.create({
     fontWeight: 'bold',
     fontSize: 16,
   },
+  resendButton: {
+    padding: 12,
+    alignItems: 'center',
+    marginBottom: 12,
+  },
+  resendText: {
+    color: '#1E3A5F',
+    fontWeight: 'bold',
+  },
   link: {
     textAlign: 'center',
     color: '#1E3A5F',
@@ -142,4 +204,3 @@ const styles = StyleSheet.create({
     textAlign: 'center',
   },
 });
-

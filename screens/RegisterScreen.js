@@ -36,15 +36,18 @@ export default function RegisterScreen({ navigation }) {
 
     setLoading(true);
 
-    const { error } = await supabase.auth.signUp({
-      email: email.trim(),
-      password,
-      options: {
-        data: {
-          full_name: name.trim(),
-        },
-      },
-    });
+    
+const { error } = await supabase.auth.signUp({
+  email: email.trim(),
+  password,
+  options: {
+    data: {
+      full_name: name.trim(),
+    },
+    emailRedirectTo: 'http://localhost:8081',
+  },
+});
+
 
     setLoading(false);
 
